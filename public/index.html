@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client Portals | Pixel AI Solutions</title>
+  <meta name="description" content="Client portal interactive workflow demo by Pixel AI Solutions. Sample data only.">
+  <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="pxd pxd-brand">
+    <a href="https://pixelaisolutions.com"><img src="/pixel-p.svg" width="25" height="40" alt="">Pixel AI Solutions</a>
+    <a class="pxd-back" href="https://pixelaisolutions.com/services#client-portal-video">&larr; Back to services</a>
+  </header>
+
+  <main class="pxd">
+    <section class="pxd-hero">
+      <span class="pxd-badge">Mock demo &middot; sample data</span>
+      <h1>One place for the work, the files and the next step.</h1>
+      <p>Try a branded client portal. Switch between a client and the team to see what each can see and do: approvals, documents, messages and invoices, with every action recorded.</p>
+    </section>
+    <ol class="pxd-steps"><li>Choose who you are</li><li>Try the portal</li><li>Switch sides and compare</li></ol>
+    <p class="pxd-sample-note">This demo runs on invented data (Brightside Studio and two fictional clients). No accounts, servers, payments or files are used, and nothing leaves your browser. A live portal uses your clients, your stages, your terminology and your brand.</p>
+
+    <div class="pxd-columns">
+      <aside class="pxd-panel" aria-labelledby="who-title">
+        <h2 id="who-title">1. Who are you?</h2>
+        <div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div>
+        <div id="ws-pick" class="pxd-wspick" hidden>
+          <label for="ws-select">Client workspace</label>
+          <select id="ws-select"></select>
+        </div>
+        <p class="pxd-small" id="role-note"></p>
+
+        <h3>Your brand colour</h3>
+        <div class="pxd-swatches" id="swatches" role="group" aria-label="Portal brand colour"></div>
+
+        <h3>Guided walk-throughs</h3>
+        <div class="pxd-list" id="scenarios"></div>
+        <div class="pxd-actions"><button type="button" class="pxd-secondary" id="reset">Reset the demo</button></div>
+      </aside>
+
+      <section class="pxd-stage" aria-label="Client portal">
+        <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
+        <div class="portal" id="portal"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
