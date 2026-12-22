@@ -1,4 +1,6 @@
 import { AGENCY, TEAM, asClient, newPortal, view, act, open, unread, money, ALLOWED_EXT, SCENARIOS, runStep } from './engine.js';
+import { aiStatus, aiCall } from './ai-client.js';
+import { factsFor, textOf } from './ai-rules.js';
 
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,6 +51,7 @@ function render() {
     h('div', { class: 'pt-top' },
       h('div', { class: 'pt-logo', 'aria-hidden': 'true' }, 'B'),
       h('div', { class: 'pt-brand' }, h('strong', null, AGENCY), h('span', null, 'Client portal')),
+      h('span', { class: 'pt-ai', style: 'font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid currentColor' }, AI.live ? `AI on · ${AI.label}` : 'AI off · built-in rules'),
       h('div', { class: 'pt-user' }, isTeam ? 'Team member' : c.contact, h('br'), isTeam ? 'Viewing ' + c.name : 'Client · ' + c.name),
       h('div', { class: 'pt-notifs' },
         h('button', { type: 'button', class: 'pt-bell', 'aria-label': `Notifications, ${unreadN} unread`, 'aria-expanded': String(popOpen), onclick: () => { popOpen = !popOpen; if (!popOpen) act(S, role, id, 'markRead'); render(); } },
@@ -84,6 +87,27 @@ function submit(key, action, payloadOf, after) {
 function doAct(action, payload, after) {
   const r = act(S, roleObj(), wsId(), action, payload); toast = { ok: r.ok, text: r.ok ? r.message : r.reason }; if (r.ok) after?.(); render();
 }
+let AI = { live: false }, asked = {}, drafting = false;
+async function askPortal() {
+  const id = wsId(), who = viewer, q = (drafts.ask || '').trim(); if (!q) return;
+  const key = who + ':' + id; asked[key] = { q, busy: true }; drafts.ask = ''; render();
+  try { const r = await aiCall({ task: 'ask', q, facts: factsFor(view(S, roleObj(), id), who !== 'team') }); asked[key] = { q, a: textOf(r.result.answer, 500) || 'No answer.', by: r.provider }; }
+  catch { asked[key] = { q, a: 'The AI is not available just now. Send the team a message instead.' }; }
+  render();
+}
+async function draftReply() {
+  const id = teamWs; drafting = true; render();
+  try { const r = await aiCall({ task: 'reply', facts: factsFor(view(S, TEAM, id), false) }); if (teamWs === id && viewer === 'team') { drafts.msg = textOf(r.result.draft, 500); toast = { ok: true, message: '', text: 'Draft ready. Check it, edit it, then press Send.' }; } }
+  catch { toast = { ok: false, text: 'The AI is not available just now.' }; }
+  drafting = false; render();
+}
+function askCard() {
+  if (!AI.live) return null; const x = asked[viewer + ':' + wsId()];
+  return h('div', { class: 'pt-card' }, h('h3', null, 'Ask about this project'),
+    h('div', { class: 'pt-form' }, field('ask', { type: 'text', placeholder: 'e.g. What do you need from me?', maxlength: 200, 'aria-label': 'Question about this project' }), h('button', { type: 'button', class: 'pt-btn', onclick: askPortal }, 'Ask')),
+    x ? h('p', { role: 'status' }, h('strong', null, x.q), h('br'), x.busy ? 'Thinking…' : x.a) : null,
+    h('p', { class: 'pt-hint' }, 'The AI only sees what this view shows.'));
+}
 const chip = (status) => h('span', { class: 'pt-chip ' + status }, { pending: 'Waiting for approval', approved: 'Approved', changes: 'Changes requested', paid: 'Paid', due: 'Payment due', team: 'Team' }[status] || status);
 
 function panel(c, isTeam, id) {
@@ -95,6 +119,7 @@ function panel(c, isTeam, id) {
       isTeam ? h('div', { class: 'pt-card' }, h('h3', null, 'Project stage'),
         h('p', { class: 'pt-hint', style: 'margin:0 0 10px' }, c.stageClear && c.current < c.stages.length - 1 ? `All ${c.stages[c.current]} approvals are done.` : `Stage can move when every ${c.stages[c.current]} approval is done.`),
         h('button', { type: 'button', class: 'pt-btn', onclick: () => doAct('advance', {}) }, c.current < c.stages.length - 1 ? `Move to ${c.stages[c.current + 1]}` : 'Final stage reached')) : null,
+      askCard(),
       h('div', { class: 'pt-card' }, h('h3', null, 'Latest activity'), logList(c.activity.filter((e) => e.kind !== 'alert' || isTeam).slice(0, 4), isTeam)),
       !isTeam ? h('div', { class: 'pt-other' }, h('button', { type: 'button', class: 'pt-btn ghost', onclick: () => { const other = id === 'northwind' ? 'harbor' : 'northwind'; const r = open(S, roleObj(), other); toast = { ok: r.ok, text: r.reason || 'Opened.' }; render(); } }, `Try opening another client's workspace`)) : null,
     ];
@@ -124,6 +149,7 @@ function panel(c, isTeam, id) {
   if (tab === 'messages') return [
     h('div', { class: 'pt-thread', 'aria-live': 'polite' }, c.messages.map((m) => { const mine = (m.from === 'team') === isTeam; return h('div', { class: 'pt-msg ' + (mine ? 'mine' : 'theirs') }, h('small', null, `${m.from === 'team' ? AGENCY : c.contact} · ${m.when}`), m.text); })),
     h('div', { class: 'pt-form' }, field('msg', { placeholder: 'Write a message…', maxlength: 500, rows: 1, 'aria-label': 'Message' }, 'textarea'), h('button', { type: 'button', class: 'pt-btn', onclick: () => submit('msg', 'message', (v) => ({ text: v })) }, 'Send')),
+    isTeam && AI.live ? h('button', { type: 'button', class: 'pt-btn ghost', disabled: drafting, onclick: draftReply }, drafting ? 'Drafting…' : 'Draft a reply with AI') : null,
   ];
   if (tab === 'invoices') return [
     c.invoices.map((i) => h('div', { class: 'pt-row' }, h('div', { class: 'grow' }, h('strong', null, `${i.id} · ${i.title}`), h('small', null, i.status === 'paid' ? `Receipt ${i.receipt}` : `Due ${i.due}`)), h('span', { class: 'pt-money' }, money(i.amount)), chip(i.status),
@@ -147,7 +173,7 @@ function nextVersion(title) { const m = title.match(/^(.*) v(\d+)$/); return m ?
 // ---- guided walk-throughs: each step runs through the same rules as a click
 function stopWalk() { token++; $('caption').hidden = true; }
 async function walk(sc) {
-  S = newPortal(); drafts = {}; revising = null; toast = null; popOpen = false; token++; const my = token;
+  S = newPortal(); asked = {}; drafts = {}; revising = null; toast = null; popOpen = false; token++; const my = token;
   for (let i = 0; i < sc.steps.length; i++) {
     const st = sc.steps[i];
     viewer = st.as; if (st.as === 'team') teamWs = st.client || 'northwind'; tab = st.tab || 'overview'; toast = null;
@@ -161,5 +187,6 @@ async function walk(sc) {
 }
 
 $('ws-select').addEventListener('change', (e) => { teamWs = e.target.value; tab = 'overview'; toast = null; render(); });
-$('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); viewer = 'northwind'; teamWs = 'northwind'; tab = 'overview'; toast = null; popOpen = false; drafts = {}; revising = null; render(); });
+$('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); viewer = 'northwind'; teamWs = 'northwind'; tab = 'overview'; toast = null; popOpen = false; drafts = {}; revising = null; asked = {}; render(); });
 render();
+aiStatus().then((s) => { AI = s; render(); });
