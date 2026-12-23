@@ -12,41 +12,44 @@
 <body>
   <header class="pxd pxd-brand">
     <a href="https://pixelaisolutions.com"><img src="pixel-p.svg" width="25" height="40" alt="">Pixel AI Solutions</a>
-    <a class="pxd-back" href="https://pixelaisolutions.com/services#client-portal-video">&larr; Back to services</a>
+    <button type="button" class="pxt-link" data-about>About</button>
+    <a class="pxd-back" href="https://pixelaisolutions.com/services#client-portal-video">All services</a>
   </header>
 
   <main class="pxd">
     <section class="pxd-hero">
-      <span class="pxd-badge">Live AI demo &middot; sample data</span>
       <h1>One place for the work, the files and the next step.</h1>
       <p>Try a branded client portal. Switch between a client and the team to see what each can see and do: approvals, documents, messages and invoices, with every action recorded.</p>
     </section>
-    <ol class="pxd-steps"><li>Choose who you are</li><li>Try the portal</li><li>Switch sides and compare</li></ol>
-    <p class="pxd-sample-note">This demo runs on invented data (Brightside Studio and two fictional clients). Approvals, payments and permissions are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it answers questions from only what the current view shows and drafts team replies for a person to send. What you ask and the visible project facts are sent to the AI; please do not type confidential information. No payments or emails are real.</p>
 
-    <div class="pxd-columns">
-      <aside class="pxd-panel" aria-labelledby="who-title">
-        <h2 id="who-title">1. Who are you?</h2>
-        <div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div>
+    <section class="pxt-deck" aria-label="Demo controls">
+      <div class="pxt-group"><h2>View as</h2><div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div></div>
         <div id="ws-pick" class="pxd-wspick" hidden>
           <label for="ws-select">Client workspace</label>
           <select id="ws-select"></select>
         </div>
-        <p class="pxd-small" id="role-note"></p>
-
-        <h3>Your brand colour</h3>
+      <div class="pxt-tail">
         <div class="pxd-swatches" id="swatches" role="group" aria-label="Portal brand colour"></div>
+        <button type="button" class="pxt-reset" id="reset">Reset</button>
+        <button type="button" class="pxt-play" popovertarget="tours" aria-expanded="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>Watch it work</button>
+      </div>
+      <p class="pxd-small" id="role-note"></p>
+    </section>
+    <div id="tours" popover aria-label="Walk-throughs"><div class="pxd-list" id="scenarios"></div></div>
 
-        <h3>Guided walk-throughs</h3>
-        <div class="pxd-list" id="scenarios"></div>
-        <div class="pxd-actions"><button type="button" class="pxd-secondary" id="reset">Reset the demo</button></div>
-      </aside>
+    <div class="pxd-columns">
 
       <section class="pxd-stage" aria-label="Client portal">
         <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
         <div class="portal" id="portal" data-url="portal.brightside.studio/projects"></div>
       </section>
     </div>
+    <p class="pxt-foot"><span>Sample company and data. What you type may be sent to an AI model, so leave out anything confidential.</span><button type="button" data-about>How this demo works</button></p>
+    <dialog class="pxt-about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">How this demo works</h2>
+      <p>This demo runs on invented data (Brightside Studio and two fictional clients). Approvals, payments and permissions are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it answers questions from only what the current view shows and drafts team replies for a person to send. What you ask and the visible project facts are sent to the AI; please do not type confidential information. No payments or emails are real.</p>
+      <button type="button" data-close>Got it</button>
+    </dialog>
   </main>
   <script src="shell.js" defer></script>
   <script type="module" src="app.js"></script>

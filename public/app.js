@@ -178,15 +178,16 @@ async function walk(sc) {
     const st = sc.steps[i];
     viewer = st.as; if (st.as === 'team') teamWs = st.client || 'northwind'; tab = st.tab || 'overview'; toast = null;
     const cap = $('caption'); cap.hidden = false; cap.replaceChildren(h('small', null, `${sc.title} · step ${i + 1} of ${sc.steps.length}`), st.caption);
-    render(); await wait(1400); if (my !== token) return;
+    render(); await PXT.lead(st); if (my !== token) return;
     const r = runStep(S, st); if (st.action || st.open) toast = { ok: r.ok, text: r.ok ? r.message : r.reason };
     if (st.action === 'advance' || st.action === 'approve') { /* stay on the same tab so the result is visible */ }
-    render(); await wait(1900); if (my !== token) return;
+    render(); await PXT.hold(); if (my !== token) return;
   }
-  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: switch who you are on the left and click around.');
+  const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: switch who you are and click around.');
 }
 
 $('ws-select').addEventListener('change', (e) => { teamWs = e.target.value; tab = 'overview'; toast = null; render(); });
 $('reset').addEventListener('click', () => { stopWalk(); S = newPortal(); viewer = 'northwind'; teamWs = 'northwind'; tab = 'overview'; toast = null; popOpen = false; drafts = {}; revising = null; asked = {}; render(); });
 render();
 aiStatus().then((s) => { AI = s; render(); });
+addEventListener('pxt:stop', stopWalk);
